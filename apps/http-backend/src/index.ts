@@ -7,18 +7,39 @@ import {
   SigninSchema,
   CreateRoomSchema,
 } from "@repo/common/types";
+import { prismaClient, PrismaClient } from "@repo/db/client";
 
 const app = express();
+app.use(express.json());
 
-app.post("/signup", (req, res) => {
-  const data = CreateUserSchema.safeParse(req.body);
-  if (!data.success) {
-    res.json({
+app.post("/signup", async (req, res) => {
+  const parsedData = CreateUserSchema.safeParse(req.body);
+
+  if (!parsedData.success) {
+    return res.status(400).json({
       message: "incorrect data",
     });
-    return;
+  }
+
+  try {
+    const user = await prismaClient.user.create({
+      data: {
+        email: parsedData.data.username, // make sure schema has "username" or change to "email"
+        password: parsedData.data.password,
+        name: parsedData.data.name,
+      },
+    });
+
+    res.json({
+      userId: user.id, // return real user id instead of hardcoding "1"
+    });
+  } catch (e) {
+    res.status(411).json({
+      message: "user already exists",
+    });
   }
 });
+
 app.post("/signin", (req, res) => {
   const data = SigninSchema.safeParse(req.body);
   if (!data.success) {
